@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UPSC OMR Checker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--ink:#172033;--muted:#687386;--line:#e5e9f1;--blue:#2857d9;--blue2:#eaf0ff;--green:#138451;--red:#d43b4c;--amber:#a66a00}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,"Noto Sans Devanagari",sans-serif}
+header{background:#101a35;color:#fff;padding:24px max(20px,calc((100% - 1120px)/2))}
+header h1{margin:0 0 7px;font-size:25px}header p{margin:0;color:#c5cee3;font-size:14px}
+main{max-width:1120px;margin:26px auto;padding:0 18px 50px}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px}
+.step,.panel{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:18px;box-shadow:0 4px 16px #1c2c4d08}
+.step b{display:block;margin-bottom:5px}.step span{font-size:13px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.panel h2{font-size:18px;margin:0 0 8px}.hint{font-size:13px;color:var(--muted);line-height:1.6;margin:0 0 14px}
+input[type=file]{width:100%;padding:12px;border:1px dashed #b9c4d8;border-radius:10px;background:#fafbfe}
+button{border:0;border-radius:10px;padding:11px 16px;font-weight:700;cursor:pointer;background:var(--blue);color:white}
+button:disabled{opacity:.45;cursor:not-allowed}.secondary{background:#edf1f8;color:#27334b}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}
+.status{font-size:13px;color:var(--muted);margin-top:10px;min-height:20px}
+#previewWrap{margin-top:16px;display:none}.canvasbox{overflow:auto;border:1px solid var(--line);border-radius:12px;background:#f8f9fc;padding:8px}
+canvas{max-width:100%;height:auto;display:block;margin:auto;touch-action:manipulation}
+#cornerHelp{font-size:13px;color:var(--muted);line-height:1.6;margin:10px 0}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:18px 0}
+.stat{background:white;border:1px solid var(--line);border-radius:12px;padding:14px}.stat small{color:var(--muted);display:block}.stat strong{font-size:24px;display:block;margin-top:4px}
+.stat.good strong{color:var(--green)}.stat.bad strong{color:var(--red)}.stat.warn strong{color:var(--amber)}
+table{width:100%;border-collapse:collapse;font-size:13px;background:#fff}th,td{padding:10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{background:#f7f8fc;color:#59657a}
+.correct{color:var(--green);font-weight:700}.wrong{color:var(--red);font-weight:700}.review{color:var(--amber);font-weight:700}
+#result{display:none;margin-top:18px}.explain{white-space:pre-wrap;line-height:1.6;color:#475268;margin-top:7px}
+textarea{width:100%;min-height:90px;border:1px solid var(--line);border-radius:10px;padding:10px;font:13px inherit}
+.note{background:#fff8e8;border:1px solid #f3dfad;border-radius:12px;padding:13px;font-size:13px;line-height:1.6;color:#705018;margin-top:14px}
+@media(max-width:760px){.steps,.grid{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}header h1{font-size:21px}}
+</style>
+</head>
+<body>
+<header><h1>UPSC OMR Checker</h1><p>अपनी OMR शीट और Solution PDF अपलोड करें — उत्तरों का मिलान और स्कोरकार्ड तैयार करें।</p></header>
+<main>
+<div class="steps">
+ <div class="step"><b>01 · OMR शीट</b><span>भरी हुई OMR की PDF या फोटो अपलोड करें।</span></div>
+ <div class="step"><b>02 · Solution PDF</b><span>ऐसी PDF जिसमें “Q.1” और “Ans) A” जैसे टेक्स्ट हों।</span></div>
+ <div class="step"><b>03 · जाँच और परिणाम</b><span>शीट के चार कोने चुनें, फिर उत्तरों की समीक्षा करें।</span></div>
+</div>
+<div class="grid">
+ <section class="panel">
+  <h2>OMR Sheet अपलोड करें</h2><p class="hint">पहले पेज की PDF या साफ फोटो चुनें। फोटो पूरी शीट की हो और सभी गोले स्पष्ट दिखें।</p>
+  <input id="omrFile" type="file" accept="image/*,.pdf,application/pdf">
+  <div class="status" id="omrStatus">अभी कोई OMR शीट नहीं चुनी गई।</div>
+ </section>
+ <section class="panel">
+  <h2>Solution PDF अपलोड करें</h2><p class="hint">वेबसाइट “Ans)” से सही विकल्प और “Exp)” से व्याख्या पढ़ने की कोशिश करेगी।</p>
+  <input id="solFile" type="file" accept=".pdf,application/pdf">
+  <div class="status" id="solStatus">अभी कोई Solution PDF नहीं चुनी गई।</div>
+  <div class="actions"><button id="parseBtn" disabled>Solution पढ़ें</button></div>
+ </section>
+</div>
+<div id="previewWrap" class="panel">
+ <h2>OMR को सीधा करने के लिए चार कोने चुनें</h2>
+ <p id="cornerHelp">नीचे शीट की तस्वीर पर क्रम से क्लिक करें: (1) उत्तर तालिका का ऊपर-बायाँ कोना, (2) ऊपर-दायाँ, (3) नीचे-दायाँ, (4) नीचे-बायाँ। कोना पूरे “ANSWERS” ग्रिड के बाहरी बॉर्डर पर चुनें।</p>
+ <div class="canvasbox"><canvas id="omrCanvas"></canvas></div>
+ <div class="actions"><button id="resetCorners" class="secondary">कोने रीसेट करें</button><button id="detectBtn" disabled>चुने गए उत्तर पहचानें</button></div>
+ <div class="status" id="detectStatus"></div>
+</div>
+<section class="panel" id="keyPanel" style="margin-top:16px;display:none">
+ <h2>पहचानी गई Answer Key</h2><p class="hint">अगर PDF से कुछ उत्तर नहीं पढ़े गए, तो नीचे मैन्युअल Answer Key लिखकर सुधार सकते हैं। प्रारूप: 1-A, 2-C, 3-D</p>
+ <textarea id="manualKey" placeholder="1-A, 2-C, 3-D ..."></textarea>
+ <div class="actions"><button id="applyKey">Answer Key लागू करें</button><button id="checkBtn">OMR चेक करें</button></div>
+ <div class="status" id="keyStatus"></div>
+</section>
+<section id="result" class="panel">
+ <h2>आपका परिणाम</h2>
+ <div class="stats">
+  <div class="stat"><small>कुल प्रश्न</small><strong id="total">0</strong></div>
+  <div class="stat good"><small>सही</small><strong id="right">0</strong></div>
+  <div class="stat bad"><small>गलत</small><strong id="wrong">0</strong></div>
+  <div class="stat warn"><small>अनुत्तरित / Review</small><strong id="blank">0</strong></div>
+  <div class="stat"><small>कुल अंक</small><strong id="score">0</strong></div>
+ </div>
+ <p class="hint">डिफ़ॉल्ट मार्किंग: सही +2, गलत −0.25 (तुम्हारी OMR शीट पर छपे निर्देश के अनुसार)। जरूरत हो तो बाद में स्कोरिंग सेटिंग बदली जा सकती है।</p>
+ <div class="actions"><button id="downloadCsv" class="secondary">Result CSV डाउनलोड करें</button><button onclick="window.print()" class="secondary">प्रिंट / PDF</button></div>
+ <div style="overflow:auto;margin-top:15px"><table><thead><tr><th>Q.No.</th><th>तुम्हारा उत्तर</th><th>सही उत्तर</th><th>स्थिति</th><th>विस्तृत Solution</th></tr></thead><tbody id="resultRows"></tbody></table></div>
+</section>
+<div class="note"><b>महत्वपूर्ण:</b> यह शुरुआती ब्राउज़र-आधारित OMR prototype है। फोटो की रोशनी, तिरछापन, पेन के निशान और प्रिंटिंग के कारण पहचान में गलती हो सकती है। इसलिए हर पहचाने गए उत्तर को परिणाम से पहले जाँचना जरूरी है। अस्पष्ट या एक से अधिक भरे गोले “Review” में रखे जाएँगे।</div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://docs.opencv.org/4.x/opencv.js" async></script>
+<script>
+pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+const $=id=>document.getElementById(id);
+let omrImage=null, solutionText="", answerKey={}, explanations={}, corners=[], detected={}, currentRows=[];
+const canvas=$("omrCanvas"),ctx=canvas.getContext("2d");
+function setStatus(id,msg){$(id).textContent=msg}
+async function fileToImage(file){
+ if(file.type==="application/pdf"){
+  const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;
+  const page=await pdf.getPage(1),vp=page.getViewport({scale:2});
+  const c=document.createElement("canvas");c.width=vp.width;c.height=vp.height;
+  await page.render({canvasContext:c.getContext("2d"),viewport:vp}).promise;
+  return await createImageBitmap(c);
+ }
+ return await createImageBitmap(file);
+}
+$("omrFile").addEventListener("change",async e=>{
+ const f=e.target.files[0];if(!f)return;
+ setStatus("omrStatus","OMR लोड हो रही है...");
+ try{omrImage=await fileToImage(f);canvas.width=omrImage.width;canvas.height=omrImage.height;ctx.drawImage(omrImage,0,0);corners=[];$("previewWrap").style.display="block";$("detectBtn").disabled=true;setStatus("omrStatus",`लोड हो गई: ${f.name} (${omrImage.width}×${omrImage.height})`);}
+ catch(err){setStatus("omrStatus","फ़ाइल नहीं खुल सकी: "+err.message)}
+});
+$("solFile").addEventListener("change",e=>{const f=e.target.files[0];if(f){$("parseBtn").disabled=false;setStatus("solStatus","चुनी गई: "+f.name)}});
+$("parseBtn").onclick=async()=>{
+ const f=$("solFile").files[0];if(!f)return;
+ setStatus("solStatus","PDF का टेक्स्ट पढ़ा जा रहा है...");
+ try{
+  const pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;let pages=[];
+  for(let n=1;n<=pdf.numPages;n++){const p=await pdf.getPage(n),c=await p.getTextContent();pages.push(c.items.map(x=>x.str).join(" "))}
+  solutionText=pages.join("\n");parseSolution(solutionText);
+  $("keyPanel").style.display="block";$("manualKey").value=Object.entries(answerKey).map(([n,a])=>`${n}-${a}`).join(", ");
+  setStatus("solStatus",`${pdf.numPages} पेज पढ़े गए। ${Object.keys(answerKey).length} उत्तर मिले।`);
+  setStatus("keyStatus",Object.keys(answerKey).length?"Answer Key तैयार है।":"PDF से उत्तर नहीं मिले। नीचे मैन्युअल Answer Key डालें।");
+ }catch(err){setStatus("solStatus","PDF पढ़ने में समस्या: "+err.message)}
+};
+function parseSolution(t){
+ answerKey={};explanations={};
+ // Normalize common PDF text extraction spacing around answer labels.
+ const re=/Q\s*\.?\s*(\d+)\s*[\)\.][\s\S]*?Ans\s*[\)\:]?\s*([a-d])\b/gi;
+ let matches=[...t.matchAll(re)];
+ for(let i=0;i<matches.length;i++){
+  const m=matches[i],n=+m[1],a=m[2].toUpperCase(),start=m.index;
+  const end=i+1<matches.length?matches[i+1].index:t.length;
+  const chunk=t.slice(start,end);
+  answerKey[n]=a;
+  const exp=chunk.match(/Exp\s*[\)\:]?\s*([\s\S]*?)(?:Source\s*[\)\:]|$)/i);
+  explanations[n]=exp?exp[1].trim().replace(/\s+/g," "):"इस प्रश्न की व्याख्या PDF से अलग से नहीं निकाली जा सकी।";
+ }
+}
+canvas.addEventListener("click",e=>{
+ if(!omrImage||corners.length>=4)return;
+ const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*canvas.width/r.width,y=(e.clientY-r.top)*canvas.height/r.height;
+ corners.push([x,y]);drawPreview();
+ $("detectBtn").disabled=corners.length!==4;
+ setStatus("detectStatus",`कोने चुने गए: ${corners.length}/4`);
+});
+function drawPreview(){ctx.drawImage(omrImage,0,0,canvas.width,canvas.height);corners.forEach((p,i)=>{ctx.beginPath();ctx.arc(p[0],p[1],Math.max(7,canvas.width/120),0,Math.PI*2);ctx.fillStyle="#e21d48";ctx.fill();ctx.fillStyle="#fff";ctx.font="bold 18px sans-serif";ctx.fillText(i+1,p[0]+8,p[1]-8)});}
+$("resetCorners").onclick=()=>{corners=[];drawPreview();$("detectBtn").disabled=true;setStatus("detectStatus","चारों कोने फिर से चुनें।")};
+function orderPts(p){return [p[0],p[1],p[2],p[3]]}
+function detectAnswers(){
+ if(corners.length!==4)return;
+ if(!window.cv||!cv.Mat){setStatus("detectStatus","OpenCV लोड हो रहा है। कुछ सेकंड बाद फिर कोशिश करें।");return}
+ try{
+  const pts=orderPts(corners),src=cv.matFromArray(4,1,cv.CV_32FC2,pts.flat());
+  const W=1800,H=1600,dst=cv.matFromArray(4,1,cv.CV_32FC2,[0,0,W,0,W,H,0,H]);
+  const M=cv.getPerspectiveTransform(src,dst),srcMat=cv.imread(canvas),warped=new cv.Mat();
+  cv.warpPerspective(srcMat,warped,M,new cv.Size(W,H));
+  const gray=new cv.Mat(),blur=new cv.Mat(),th=new cv.Mat();
+  cv.cvtColor(warped,gray,cv.COLOR_RGBA2GRAY);cv.GaussianBlur(gray,blur,new cv.Size(5,5),0);
+  cv.threshold(blur,th,0,255,cv.THRESH_BINARY_INV+cv.THRESH_OTSU);
+  // Layout model: 5 vertical groups, 30 rows per group, four bubbles per row.
+  // Coordinates are normalized to the selected answer-grid quadrilateral.
+  detected={};let review=0;
+  const groupLeft=[0.02,0.22,0.41,0.60,0.80], groupWidth=.19;
+  const yTop=.025,yBottom=.955,rowH=(yBottom-yTop)/30;
+  const bubbleXs=[.43,.62,.77,.91];
+  const bubbleY=[];
+  for(let g=0;g<5;g++)for(let r=0;r<30;r++){
+   const q=g*30+r+1,y=Math.round((yTop+(r+.5)*rowH)*H);
+   const vals=[];
+   for(let k=0;k<4;k++){
+    const x=Math.round((groupLeft[g]+bubbleXs[k]*groupWidth)*W);
+    const radX=Math.round(W*.009),radY=Math.round(H*.0075);
+    const roi=th.roi(new cv.Rect(Math.max(0,x-radX),Math.max(0,y-radY),radX*2,radY*2));
+    const ratio=cv.countNonZero(roi)/(roi.rows*roi.cols);vals.push(ratio);roi.delete();
+   }
+   const sorted=vals.map((v,i)=>({v,i})).sort((a,b)=>b.v-a.v);
+   const margin=sorted[0].v-sorted[1].v;
+   detected[q]=(sorted[0].v>.18&&margin>.045)?["A","B","C","D"][sorted[0].i]:"REVIEW";
+   if(detected[q]==="REVIEW")review++;
+  }
+  [src,dst,M,srcMat,warped,gray,blur,th].forEach(x=>x.delete());
+  setStatus("detectStatus",`150 प्रश्न स्कैन किए गए। ${review} उत्तर Review के लिए चिह्नित हैं। नीचे Answer Key लागू करें और परिणाम देखें।`);
+  $("keyPanel").style.display="block";
+ }catch(err){setStatus("detectStatus","OMR पहचान में त्रुटि: "+err.message)}
+}
+$("detectBtn").onclick=detectAnswers;
+$("applyKey").onclick=()=>{
+ const raw=$("manualKey").value;const parsed={};
+ raw.split(/[,;\n]+/).forEach(item=>{const m=item.trim().match(/^(\d+)\s*[-:.)]\s*([a-d])$/i);if(m)parsed[+m[1]]=m[2].toUpperCase()});
+ if(Object.keys(parsed).length)answerKey=parsed;
+ setStatus("keyStatus",`${Object.keys(answerKey).length} सही उत्तर तैयार हैं।`);
+};
+$("checkBtn").onclick=()=>{
+ if(!Object.keys(answerKey).length){setStatus("keyStatus","पहले Solution PDF पढ़ें या Answer Key डालें।");return}
+ if(!Object.keys(detected).length){setStatus("keyStatus","पहले OMR के चार कोने चुनकर उत्तर पहचानें।");return}
+ const qs=Object.keys(answerKey).map(Number).sort((a,b)=>a-b);let right=0,wrong=0,blank=0,score=0;
+ const rows=[];
+ for(const q of qs){
+  const mine=detected[q]||"REVIEW",correct=answerKey[q];let status;
+  if(mine==="REVIEW"||!mine){status="Review / अनिश्चित";blank++}
+  else if(mine===correct){status="सही";right++;score+=2}
+  else{status="गलत";wrong++;score-=.25}
+  rows.push({q,mine,correct,status,exp:explanations[q]||""});
+ }
+ $("total").textContent=qs.length;$("right").textContent=right;$("wrong").textContent=wrong;$("blank").textContent=blank;$("score").textContent=score.toFixed(2);
+ $("resultRows").innerHTML=rows.map(r=>`<tr><td>${r.q}</td><td>${r.mine==="REVIEW"?"Review":r.mine}</td><td>${r.correct}</td><td class="${r.status==="सही"?"correct":r.status==="गलत"?"wrong":"review"}">${r.status}</td><td><details><summary>Solution देखें</summary><div class="explain">${escapeHtml(r.exp)}</div></details></td></tr>`).join("");
+ currentRows=rows;$("result").style.display="block";$("result").scrollIntoView({behavior:"smooth"});
+};
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+$("downloadCsv").onclick=()=>{
+ const data=[["Question","Your Answer","Correct Answer","Status","Explanation"],...currentRows.map(r=>[r.q,r.mine,r.correct,r.status,r.exp])];
+ const csv=data.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\n");
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}));a.download="UPSC-OMR-Result.csv";a.click();URL.revokeObjectURL(a.href);
+};
+</script>
+</body></html>
